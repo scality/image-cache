@@ -114,9 +114,10 @@ make -C rpm rpm EL=9        # build both RPMs into rpm/_build/
   the dependency review approved them and Pre Merge is green: see
   [dependency-merge](https://github.com/scality/workflows/blob/v2.14.0/docs/dependency-merge.md)
   in scality/workflows. To stop one, add the `no-automerge` label; to resume,
-  remove it and re-run Pre Merge. Any commit not made by Renovate, a hand fix
-  or a `go-generated` regeneration, takes the PR out of the automerge: it then
-  needs a code owner, as any other PR.
+  remove it and re-run the Code Review run of the PR, which approves again.
+  Any commit not made by Renovate, a hand fix or a `go-generated`
+  regeneration, takes the PR out of the automerge: it then needs a code
+  owner, as any other PR.
 - Fill in the pull request template. Its sections are what a reviewer needs to
   read the change: which half it touches, the problem, the decisions, what you
   ran, and what it leaves alone.

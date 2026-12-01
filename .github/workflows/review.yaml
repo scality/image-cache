@@ -61,6 +61,9 @@ jobs:
          && startsWith(github.event.workflow_run.head_branch, 'renovate/')
          && github.event.workflow_run.pull_requests[0] != null))
     uses: scality/workflows/.github/workflows/dependency-merge.yaml@91aee0c99e53989728f014997d548d1222911847 # v2.14.1
+    # A called workflow sees the secrets of its environment (the App key) only
+    # when the caller passes them.
+    secrets: inherit
     with:
       pr-number: ${{ github.event.pull_request.number || github.event.workflow_run.pull_requests[0].number }}
       review-approved: ${{ needs.review-dependency-bump.outputs.approved == 'true' }}

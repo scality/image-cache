@@ -110,14 +110,16 @@ make -C rpm rpm EL=9        # build both RPMs into rpm/_build/
 - Run the relevant `make` targets before opening the pull request. The Pre
   Merge workflow runs on every pull request. The code owners listed in
   [.github/CODEOWNERS](.github/CODEOWNERS) are requested for review.
-- Renovate PRs that Renovate labels `automerge` merge without a human, once
-  the dependency review approved them and Pre Merge is green: see
-  [dependency-merge](https://github.com/scality/workflows/blob/v2.14.0/docs/dependency-merge.md)
-  in scality/workflows. To stop one, add the `no-automerge` label; to resume,
-  remove it and re-run the Code Review run of the PR, which approves again.
-  Any commit not made by Renovate, a hand fix or a `go-generated`
-  regeneration, takes the PR out of the automerge: it then needs a code
-  owner, as any other PR.
+- PRs that Renovate labels `automerge` merge without a human, once the
+  dependency review approved them and Pre Merge is green: see [dependency-merge](https://github.com/scality/workflows/blob/v2.14.0/docs/dependency-merge.md) in
+  scality/workflows. A PR leaves the automerge, and then needs a code owner as
+  any other PR, when it gets a commit not made by Renovate (a hand fix, or the
+  regenerated code that CI pushes itself), or when it changes the `go` or
+  `toolchain` line of a `go.mod`. To stop one, add the `no-automerge` label. To
+  resume, remove it and re-run the latest Code Review run of the PR, or only Pre
+  Merge if the review already approved the current commit. This works for a
+  label a human added: a `no-automerge` set by Renovate means an update in the
+  PR is not eligible.
 - Fill in the pull request template. Its sections are what a reviewer needs to
   read the change: which half it touches, the problem, the decisions, what you
   ran, and what it leaves alone.

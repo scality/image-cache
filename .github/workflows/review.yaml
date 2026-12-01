@@ -10,6 +10,7 @@ on:
   workflow_run:
     workflows: ["Pre Merge"]
     types: [completed]
+    branches: ["renovate/**"]
 
 jobs:
   review:
@@ -51,6 +52,7 @@ jobs:
     if: >-
       !cancelled() && (
         (github.event_name == 'pull_request_target'
+         && github.event.pull_request.user.login == 'scality-renovate[bot]'
          && github.event.pull_request.base.ref == github.event.repository.default_branch
          && needs.review-dependency-bump.result == 'success')
         || (github.event_name == 'workflow_run'

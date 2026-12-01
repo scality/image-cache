@@ -1,4 +1,4 @@
 {
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
-  extends: ["github>scality/platform-renovate"],
+  extends: ["github>scality/platform-renovate", "github>scality/platform-renovate:automerge.json5"],
 }

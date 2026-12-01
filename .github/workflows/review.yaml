@@ -16,7 +16,7 @@ jobs:
   review:
     # May also trigger on bump branches when a human updates them (acceptable double-review).
     if: github.event_name == 'pull_request' && github.actor != 'scality-renovate[bot]'
-    uses: scality/workflows/.github/workflows/claude-code-review.yml@b1858fed8da20e01282ac7dfe38534a81e090a7d # v2.14.0
+    uses: scality/workflows/.github/workflows/claude-code-review.yml@91aee0c99e53989728f014997d548d1222911847 # v2.14.1
     secrets:
       GCP_WORKLOAD_IDENTITY_PROVIDER: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
       GCP_SERVICE_ACCOUNT: ${{ secrets.GCP_SERVICE_ACCOUNT }}
@@ -34,7 +34,7 @@ jobs:
       github.event_name == 'pull_request_target' &&
       (github.actor == 'scality-renovate[bot]' ||
        github.event.pull_request.user.login == 'scality-renovate[bot]')
-    uses: scality/workflows/.github/workflows/claude-code-dependency-review.yml@b1858fed8da20e01282ac7dfe38534a81e090a7d # v2.14.0
+    uses: scality/workflows/.github/workflows/claude-code-dependency-review.yml@91aee0c99e53989728f014997d548d1222911847 # v2.14.1
     with:
       ACTIONS_APP_ID: ${{ vars.ACTIONS_APP_ID }}
     secrets:
@@ -60,7 +60,7 @@ jobs:
          && github.event.workflow_run.event == 'pull_request'
          && startsWith(github.event.workflow_run.head_branch, 'renovate/')
          && github.event.workflow_run.pull_requests[0] != null))
-    uses: scality/workflows/.github/workflows/dependency-merge.yaml@b1858fed8da20e01282ac7dfe38534a81e090a7d # v2.14.0
+    uses: scality/workflows/.github/workflows/dependency-merge.yaml@91aee0c99e53989728f014997d548d1222911847 # v2.14.1
     with:
       pr-number: ${{ github.event.pull_request.number || github.event.workflow_run.pull_requests[0].number }}
       review-approved: ${{ needs.review-dependency-bump.outputs.approved == 'true' }}

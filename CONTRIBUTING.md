@@ -111,7 +111,7 @@ make -C rpm rpm EL=9        # build both RPMs into rpm/_build/
   Merge workflow runs on every pull request. The code owners listed in
   [.github/CODEOWNERS](.github/CODEOWNERS) are requested for review.
 - PRs that Renovate labels `automerge` merge without a human, once the
-  dependency review approved them and Pre Merge is green: see [dependency-merge](https://github.com/scality/workflows/blob/v2.14.0/docs/dependency-merge.md) in
+  dependency review approved them and Pre Merge is green: see [dependency-merge](https://github.com/scality/workflows/blob/v2.14.1/docs/dependency-merge.md) in
   scality/workflows. A PR leaves the automerge, and then needs a code owner as
   any other PR, when it gets a commit not made by Renovate (a hand fix, or the
   regenerated code that CI pushes itself), or when it changes the `go` or

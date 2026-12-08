@@ -144,9 +144,11 @@ certificates the agent trusts on top of the system ones. Uncomment the
 `[REGISTRY-CA]` patch in
 [`config/default/kustomization.yaml`](config/default/kustomization.yaml) and
 create a `registry-ca` ConfigMap holding the CA under `ca.crt` in the agent's
-namespace. The file is read once at startup, and an unusable one stops the
-agent there, so restart the DaemonSet after rotating the CA. Without it the
-pull fails on `x509: certificate signed by unknown authority`.
+namespace. An unusable file stops the agent at startup. After that, the file
+is read again at each registry request, so a renewed CA is trusted without a
+restart. If the file turns unusable, the agent logs an error and keeps the
+last usable CAs. Without the file the pull fails on
+`x509: certificate signed by unknown authority`.
 
 On a test cluster set up by hand, `--insecure-skip-tls-verify` accepts any
 registry certificate instead. The agent logs a warning at startup. It excludes

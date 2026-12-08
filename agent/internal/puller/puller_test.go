@@ -38,6 +38,9 @@ import (
 	"github.com/google/go-containerregistry/pkg/v1/remote"
 )
 
+// pemCertificate is the PEM block type of a certificate.
+const pemCertificate = "CERTIFICATE"
+
 const (
 	// etcdBody is the content fixtures give the etcd archive.
 	etcdBody     = "etcd"
@@ -1104,7 +1107,7 @@ func tlsRegistry(t *testing.T) (ref, caFile string, base *http.Transport) {
 	}
 
 	caFile = filepath.Join(t.TempDir(), "ca.crt")
-	block := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: srv.Certificate().Raw})
+	block := pem.EncodeToMemory(&pem.Block{Type: pemCertificate, Bytes: srv.Certificate().Raw})
 	if err := os.WriteFile(caFile, block, 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -1167,7 +1170,7 @@ func TestTheGivenCAExtendsTheSystemPool(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	pool := r.transport.(*http.Transport).TLSClientConfig.RootCAs
+	pool := r.transport.(*caTransport).current.TLSClientConfig.RootCAs
 	if pool.Equal(system) {
 		t.Error("the pool does not carry the given CA")
 	}
@@ -1317,7 +1320,11 @@ func loopbackTransport(caFile string, t *testing.T) *http.Transport {
 		return dialer.DialContext(ctx, network, net.JoinHostPort("127.0.0.1", port))
 	}
 	if caFile != "" {
-		pool, err := caPool(caFile)
+		bundle, err := os.ReadFile(caFile)
+		if err != nil {
+			t.Fatal(err)
+		}
+		pool, err := caPool(caFile, bundle)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -1459,7 +1466,7 @@ func TestRemotePullFollowsABlobRedirectToPlainHTTPStorage(t *testing.T) {
 		t.Fatal(err)
 	}
 	caFile := filepath.Join(t.TempDir(), "ca.crt")
-	block := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: srv.Certificate().Raw})
+	block := pem.EncodeToMemory(&pem.Block{Type: pemCertificate, Bytes: srv.Certificate().Raw})
 	if err := os.WriteFile(caFile, block, 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -1668,15 +1675,7 @@ func workerImage(t *testing.T) v1.Image {
 
 // pullAll pulls ref and reads the whole stream, the layers included.
 func pullAll(r Remote, ref string) (Image, error) {
-	rc, id, err := r.Pull(context.Background(), ref)
-	if err != nil {
-		return Image{}, err
-	}
-	_, err = io.Copy(io.Discard, rc)
-	if cerr := rc.Close(); err == nil {
-		err = cerr
-	}
-	return id, err
+	return pullWithCtx(context.Background(), r, ref)
 }
 
 // The mirror serves the image and the registry is never asked. Each request

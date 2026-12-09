@@ -16,7 +16,7 @@ jobs:
   review:
     # May also trigger on bump branches when a human updates them (acceptable double-review).
     if: github.event_name == 'pull_request' && github.actor != 'scality-renovate[bot]'
-    uses: scality/workflows/.github/workflows/claude-code-review.yml@91aee0c99e53989728f014997d548d1222911847 # v2.14.1
+    uses: scality/workflows/.github/workflows/claude-code-review.yml@8a64deedd83de49a16e1c87b2d125a7fa5d222cd # v2.15.0
     secrets:
       # The review prompt is a slash command shipped by the scality-skills
       # plugin, which the shared workflow clones from the agent-hub
@@ -30,7 +30,7 @@ jobs:
       github.event_name == 'pull_request_target' &&
       (github.actor == 'scality-renovate[bot]' ||
        github.event.pull_request.user.login == 'scality-renovate[bot]')
-    uses: scality/workflows/.github/workflows/claude-code-dependency-review.yml@91aee0c99e53989728f014997d548d1222911847 # v2.14.1
+    uses: scality/workflows/.github/workflows/claude-code-dependency-review.yml@8a64deedd83de49a16e1c87b2d125a7fa5d222cd # v2.15.0
     with:
       ACTIONS_APP_ID: ${{ vars.ACTIONS_APP_ID }}
     secrets:
@@ -52,10 +52,11 @@ jobs:
          && github.event.workflow_run.event == 'pull_request'
          && startsWith(github.event.workflow_run.head_branch, 'renovate/')
          && github.event.workflow_run.pull_requests[0] != null))
-    uses: scality/workflows/.github/workflows/dependency-merge.yaml@91aee0c99e53989728f014997d548d1222911847 # v2.14.1
-    # A called workflow sees the secrets of its environment (the App key) only
-    # when the caller passes them.
-    secrets: inherit
+    uses: scality/workflows/.github/workflows/dependency-merge.yaml@8a64deedd83de49a16e1c87b2d125a7fa5d222cd # v2.15.0
+    # The called job reads the key from its environment. GitHub exposes it there
+    # only if the caller maps the secret, even when the caller has no value for it.
+    secrets:
+      MERGE_APP_PRIVATE_KEY: ${{ secrets.MERGE_APP_PRIVATE_KEY }}
     with:
       pr-number: ${{ github.event.pull_request.number || github.event.workflow_run.pull_requests[0].number }}
       review-approved: ${{ needs.review-dependency-bump.outputs.approved == 'true' }}

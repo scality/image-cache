@@ -2,6 +2,7 @@
 package puller
 
 import (
+	"bytes"
 	"context"
 	"crypto/tls"
 	"crypto/x509"
@@ -13,6 +14,7 @@ import (
 	"os"
 	"slices"
 	"strings"
+	"sync"
 
 	"github.com/go-logr/logr"
 	"github.com/google/go-containerregistry/pkg/name"
@@ -101,7 +103,7 @@ type TLS struct {
 }
 
 // NewRemote returns a Remote that reaches the registry as cfg says. The CA
-// file is read once: a rotated CA needs a new Remote.
+// file must be usable now. It is read again at each request, see caTransport.
 func NewRemote(cfg TLS) (Remote, error) {
 	// Without a certificate setting, the library default transport does.
 	if cfg.CAFile == "" && !cfg.SkipVerify {
@@ -122,18 +124,92 @@ func newRemote(cfg TLS, base *http.Transport) (Remote, error) {
 		return Remote{}, errors.Wrap(ErrTLS,
 			errors.WithDetail("plain HTTP registries are not meant for a test cluster that verifies no certificate"))
 	}
-	t := base.Clone()
-	switch {
-	case cfg.SkipVerify:
-		t.TLSClientConfig = &tls.Config{InsecureSkipVerify: true, MinVersion: tls.VersionTLS12}
-	default:
-		pool, err := caPool(cfg.CAFile)
+	if !cfg.SkipVerify {
+		t, err := newCATransport(cfg.CAFile, base)
 		if err != nil {
 			return Remote{}, err
 		}
-		t.TLSClientConfig = &tls.Config{RootCAs: pool, MinVersion: tls.VersionTLS12}
+		return withRegistries(Remote{transport: t}, cfg)
 	}
+	t := base.Clone()
+	t.TLSClientConfig = &tls.Config{InsecureSkipVerify: true, MinVersion: tls.VersionTLS12}
 	return withRegistries(Remote{transport: t}, cfg)
+}
+
+// caTransport trusts the CAs of a PEM file on top of the system ones. It
+// reads the file at each request, so a renewed CA is trusted without a
+// restart. A file that turns unusable keeps the last usable CAs.
+type caTransport struct {
+	path string
+	base *http.Transport
+
+	mu sync.Mutex
+	// bundle is the last usable content of the file, and current the
+	// transport that trusts it.
+	bundle  []byte
+	current *http.Transport
+	// failure is the text of the last reload error, or empty. It keeps an
+	// unusable file from being logged at each request.
+	failure string
+}
+
+// newCATransport fails when the file at path is not usable.
+func newCATransport(path string, base *http.Transport) (*caTransport, error) {
+	t := &caTransport{path: path, base: base}
+	if err := t.reload(); err != nil {
+		return nil, err
+	}
+	return t, nil
+}
+
+// RoundTrip implements http.RoundTripper.
+func (t *caTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	return t.load(req.Context()).RoundTrip(req)
+}
+
+// load reloads the file and returns the transport to use.
+func (t *caTransport) load(ctx context.Context) *http.Transport {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	log := logr.FromContextOrDiscard(ctx)
+	previous := t.current
+	if err := t.reload(); err != nil {
+		if err.Error() != t.failure {
+			log.Error(err, "Registry CA file is unusable, keeping the previous CAs", "path", t.path)
+		}
+		t.failure = err.Error()
+		return t.current
+	}
+	switch {
+	case t.current != previous:
+		// No request picks the previous transport anymore: free its sockets.
+		previous.CloseIdleConnections()
+		log.Info("Registry CA file changed, trusting its new content", "path", t.path)
+	case t.failure != "":
+		log.Info("Registry CA file is usable again", "path", t.path)
+	}
+	t.failure = ""
+	return t.current
+}
+
+// reload reads the file and, when its content changed, builds a transport
+// that trusts it. On error, the current transport is left as it is.
+func (t *caTransport) reload() error {
+	bundle, err := os.ReadFile(t.path)
+	if err != nil {
+		return errors.Wrap(ErrCA, errors.CausedBy(err), errors.WithProperty("path", t.path))
+	}
+	if t.current != nil && bytes.Equal(bundle, t.bundle) {
+		return nil
+	}
+	pool, err := caPool(t.path, bundle)
+	if err != nil {
+		return err
+	}
+	next := t.base.Clone()
+	next.TLSClientConfig = &tls.Config{RootCAs: pool, MinVersion: tls.VersionTLS12}
+	t.bundle, t.current = bundle, next
+	return nil
 }
 
 // withRegistries checks and normalizes the registries cfg names, and sets
@@ -194,14 +270,10 @@ func plainHTTPRegistries(entries []string) ([]string, error) {
 	return out, nil
 }
 
-// caPool returns the system CAs plus those of the PEM file at path. The given
-// CA extends the pool rather than replacing it, so a registry behind a public
-// certificate stays reachable.
-func caPool(path string) (*x509.CertPool, error) {
-	bundle, err := os.ReadFile(path)
-	if err != nil {
-		return nil, errors.Wrap(ErrCA, errors.CausedBy(err), errors.WithProperty("path", path))
-	}
+// caPool returns the system CAs plus those of bundle, the content of the
+// PEM file at path. The given CA extends the pool rather than replacing it,
+// so a registry behind a public certificate stays reachable.
+func caPool(path string, bundle []byte) (*x509.CertPool, error) {
 	// A pool that cannot be loaded is a host without system CAs, which is
 	// what the distroless image would be without its bundle: start empty
 	// rather than refuse, the given CA may be all the registry needs.

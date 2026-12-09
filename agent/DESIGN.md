@@ -306,8 +306,11 @@ Pulling and extraction use
 - TLS goes through its default transport, which trusts the system CAs.
   `--ca-file` adds a PEM bundle to that pool instead of replacing it, so a
   registry behind a public certificate stays reachable next to one signed by
-  a private CA. The bundle is loaded once, when the puller is built, and an
-  unusable one stops the agent at startup rather than failing every pull.
+  a private CA. An unusable bundle stops the agent at startup rather than
+  failing every pull. The bundle is read again at each request, and a new
+  content builds a new transport, so a renewed CA is trusted without a
+  restart. The agent only reaches the registry to pull, so a watcher would
+  bring nothing more. A bundle that turns unusable keeps the last usable CAs.
   `--insecure-skip-tls-verify` turns verification off for test clusters. It
   excludes `--ca-file`, so neither setting wins in silence.
 - On its own, the library also tries plain HTTP for a loopback or private IP

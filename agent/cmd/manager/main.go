@@ -112,7 +112,7 @@ func main() {
 			"subdirectory named after it. Must be absolute and must not contain \"..\".")
 	flag.StringVar(&caFile, "ca-file", "",
 		"A PEM file of CA certificates to trust for registries, on top of the system ones. "+
-			"Read once at startup: restart the agent after rotating it.")
+			"Read again at each request, so a renewed CA needs no restart.")
 	flag.BoolVar(&skipVerify, "insecure-skip-tls-verify", false,
 		"Accept any registry certificate. For a test cluster set up by hand only.")
 	flag.Var(&plainHTTPRegistries, "plain-http-registry",

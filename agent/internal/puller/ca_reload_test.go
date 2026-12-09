@@ -264,8 +264,14 @@ func TestRemoteReloadsTheCAUnderConcurrentPulls(t *testing.T) {
 			}
 		})
 	}
-	for _, content := range [][]byte{both, caA.pem, both} {
-		ca.write(t, content)
+	done := make(chan struct{})
+	go func() { wg.Wait(); close(done) }()
+	for i := 0; ; i++ {
+		select {
+		case <-done:
+			return
+		default:
+		}
+		ca.write(t, [][]byte{both, caA.pem}[i%2])
 	}
-	wg.Wait()
 }

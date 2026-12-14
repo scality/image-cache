@@ -109,7 +109,7 @@ jobs:
 
   go-generated:
     # On a Renovate branch, pushes the regenerated code itself.
-    uses: scality/workflows/.github/workflows/go-generated.yaml@8a64deedd83de49a16e1c87b2d125a7fa5d222cd # v2.15.0
+    uses: scality/workflows/.github/workflows/go-generated.yaml@bcbf0601cfb599206037276a42b51f5ffb8ad850 # v2.15.1
     secrets:
       ACTIONS_APP_PRIVATE_KEY: ${{ secrets.ACTIONS_APP_PRIVATE_KEY }}
     with:

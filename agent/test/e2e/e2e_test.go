@@ -116,7 +116,7 @@ const registryNamespace = "image-cache-e2e-registry"
 // on every run. Renovate reads the tag and digest alone.
 //
 // renovate: datasource=docker depName=docker.io/library/registry
-const registryVersion = "3.1.2@sha256:82f6ff4a7f982960c8aa51617fea3aabc485df6e55cce80d22deb1de36f1bc3c"
+const registryVersion = "3.1.3@sha256:29172d09b5bc18e830ee72cb587f969766f6305b479daacab52575e1bbc27469"
 
 const registryImage = "docker.io/library/registry:" + registryVersion
 

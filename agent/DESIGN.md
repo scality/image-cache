@@ -116,8 +116,8 @@ complete and records who wrote it:
   - `lost+found`, when the cache path is a filesystem of its own;
   - an extraction in progress: a hidden directory whose name contains
     `.tmp-` and that a writer still locks (see below);
-  - a directory whose sentinel cannot be read. It may be seeded, so it stays,
-    and the pass fails until the sentinel can be read.
+  - a directory no resource claims whose sentinel cannot be read. It may be
+    seeded, so it stays, and the pass fails until the sentinel can be read.
 
   Give `--cache-path` a directory of its own: anything else there is
   removed.
@@ -128,6 +128,14 @@ complete and records who wrote it:
   deleted by hand for instance, is replaced by the agent, which owns the cache
   path. A link goes, not what it points to. The one-shot command never
   replaces it (see below).
+- **Unreadable sentinel**: when a resource claims the directory and its
+  sentinel cannot be read (an I/O error for instance), the agent pulls the
+  image again and replaces the directory, so the node repairs itself. The old
+  directory stays until the new one is extracted. When even `stat` fails on
+  the sentinel, the agent touches nothing: the resource stays `pending` with a
+  `SyncFailed` event, until `stat` works again or someone removes the
+  directory. On a broken disk, `rm` can fail too: the filesystem has to be
+  repaired first.
 - **Traceability**: the sentinel records who wrote the directory, the source
   it was read from, the manifest digest, the diff IDs of the image's layers,
   and the digest of each file.

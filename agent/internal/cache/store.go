@@ -398,7 +398,7 @@ func (s Store) Replaceable(cachePath, name, owner string) error {
 // replaceable reports whether the swap may remove what is at final. A
 // directory with a sentinel always goes, whoever wrote it. Anything else goes
 // only for the agent, which owns the cache path, unless a sentinel is there
-// but cannot be read: the directory may be seeded.
+// but stat fails on it: the directory may be seeded.
 func (s Store) replaceable(final, name, owner string) error {
 	info, err := os.Lstat(final)
 	if errors.Is(err, os.ErrNotExist) {
